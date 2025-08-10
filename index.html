@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>منصة الأنشطة التفاعلية</title>
+    <meta name="description" content="نموذج موقع تفاعلي مستلهم من كاهوت: استكشف • تعلّم • اعرض • اصنع • انضم للعبة" />
+    <!-- Tailwind CDN (تشغيلي فوري بدون بناء) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>tailwind.config = { theme: { extend: { fontFamily: { sans: ["system-ui","Segoe UI","Tahoma","Arial"] } } } };</script>
+    <link rel="preconnect" href="https://esm.sh" />
+    <style>
+      html,body,#root{height:100%}
+      body{background:linear-gradient(to bottom,#f5f3ff,white,#eff6ff)}
+    </style>
+  </head>
+  <body class="text-gray-900">
+    <div id="root"></div>
+
+    <script type="module">
+      import React, { useMemo, useState } from "https://esm.sh/react@18.3.1";
+      import { createRoot } from "https://esm.sh/react-dom@18.3.1/client";
+      import { motion, AnimatePresence } from "https://esm.sh/framer-motion@11?external=react,react-dom";
+      import { Play, Video, BookOpen, Presentation, PencilRuler, Gamepad2, Plus, CheckCircle, BarChart2, Crown, Copy } from "https://esm.sh/lucide-react@0.368.0?external=react";
+
+      const TABS = [
+        { key: "discover", label: "استكشف", icon: Video },
+        { key: "learn", label: "تعلّم", icon: BookOpen },
+        { key: "present", label: "اعرض", icon: Presentation },
+        { key: "make", label: "اصنع", icon: PencilRuler },
+        { key: "join", label: "انضم للعبة", icon: Gamepad2 },
+      ];
+
+      function InfoCard({ title, icon: Icon, children }) {
+        return (
+          React.createElement('div', { className: 'bg-white rounded-2xl p-4 border shadow-sm' },
+            React.createElement('div', { className: 'flex items-center gap-2 mb-2' },
+              React.createElement('div', { className: 'w-8 h-8 rounded-xl bg-blue-100 grid place-items-center text-blue-700' }, React.createElement(Icon, { className: 'w-4 h-4' })),
+              React.createElement('h3', { className: 'font-bold' }, title)
+            ),
+            React.createElement('div', null, children)
+          )
+        );
+      }
+
+      function Card({ title, subtitle, children }) {
+        return (
+          React.createElement('div', { className: 'bg-white rounded-2xl p-5 border shadow-sm' },
+            React.createElement('div', { className: 'mb-3' },
+              React.createElement('h3', { className: 'font-bold text-lg' }, title),
+              subtitle ? React.createElement('p', { className: 'text-sm text-gray-600' }, subtitle) : null
+            ),
+            children
+          )
+        );
+      }
+
+      function StatCard({ label, value, icon: Icon }) {
+        return (
+          React.createElement('div', { className: 'bg-white rounded-2xl p-4 border shadow-sm' },
+            React.createElement('div', { className: 'flex items-center gap-2 mb-2' },
+              React.createElement('div', { className: 'w-8 h-8 rounded-xl bg-violet-100 grid place-items-center text-violet-700' }, React.createElement(Icon, { className: 'w-4 h-4' })),
+              React.createElement('div', { className: 'text-sm text-gray-600' }, label)
+            ),
+            React.createElement('div', { className: 'text-2xl font-extrabold' }, value)
+          )
+        );
+      }
+
+      function QuestionForm({ onCreate }) {
+        const [text, setText] = useState("");
+        const [options, setOptions] = useState(["", "", "", ""]);
+               const [correctIndex, setCorrectIndex] = useState(0);
+        const [points, setPoints] = useState(1000);
+        const canSubmit = text.trim().length > 3 && options.every(o => o.trim().length > 0);
+
+        return (
+          React.createElement('div', { className: 'space-y-3' },
+            React.createElement('label', { className: 'block' },
+              React.createElement('span', { className: 'text-sm text-gray-700' }, 'نص السؤال'),
+              React.createElement('input', { value: text, onChange: e => setText(e.target.value), className: 'w-full mt-1 px-3 py-2 rounded-xl border', placeholder: 'اكتب السؤال هنا' })
+            ),
+            React.createElement('div', { className: 'grid md:grid-cols-2 gap-2' },
+              options.map((opt, i) => (
+                React.createElement('div', { key: i, className: 'flex items-center gap-2' },
+                  React.createElement('input', {
+                    value: opt,
+                    onChange: e => setOptions(arr => arr.map((v, idx) => idx === i ? e.target.value : v)),
+                    className: 'w-full px-3 py-2 rounded-xl border',
+                    placeholder: `خيار ${i + 1}`
+                  }),
+                  React.createElement('label', { className: 'flex items-center gap-1 text-xs' },
+                    React.createElement('input', { type: 'radio', name: 'correct', checked: correctIndex === i, onChange: () => setCorrectIndex(i) }), ' صحيح'
+                  )
+                )
+              ))
+            ),
+            React.createElement('label', { className: 'block' },
+              React.createElement('span', { className: 'text-sm text-gray-700' }, 'النقاط'),
+              React.createElement('input', { type: 'number', value: points, onChange: e => setPoints(Number(e.target.value || 0)), className: 'w-32 mt-1 px-3 py-2 rounded-xl border' })
+            ),
+            React.createElement('div', { className: 'flex items-center gap-2' },
+              React.createElement('button', {
+                disabled: !canSubmit,
+                onClick: () => {
+                  if (!canSubmit) return;
+                  onCreate({ id: crypto.randomUUID(), text: text.trim(), options: options.map(o => o.trim()), correctIndex, points });
+                  setText(""); setOptions(["", "", "", ""]); setCorrectIndex(0); setPoints(1000);
+                },
+                className: `px-4 py-2 rounded-xl text-white ${canSubmit ? 'bg-violet-600' : 'bg-gray-400'}`
+              }, React.createElement(Plus, { className: 'inline w-4 h-4 mr-1' }), ' إضافة السؤال')
+            )
+          )
+        );
+      }
+
+      function Leaderboard({ players }) {
+        const sorted = [...players].sort((a, b) => b.score - a.score).slice(0, 10);
+        return (
+          React.createElement('div', { className: 'bg-white rounded-2xl border p-3' },
+            React.createElement('div', { className: 'flex items-center gap-2 mb-2' },
+              React.createElement(Crown, { className: 'w-4 h-4 text-amber-600' }),
+              React.createElement('h4', { className: 'font-semibold' }, 'لوحة المتصدرين (أعلى 10)')
+            ),
+            React.createElement('ul', { className: 'text-sm' },
+              sorted.length === 0 ? React.createElement('li', { className: 'text-gray-500' }, 'لا يوجد مشاركون بعد.') :
+                sorted.map((p, idx) => (
+                  React.createElement('li', { key: p.id, className: 'flex items-center justify-between border-b py-1' },
+                    React.createElement('div', { className: 'flex items-center gap-2' },
+                      React.createElement('span', { className: 'text-xs w-6 h-6 grid place-items-center rounded-full bg-gray-100' }, idx + 1),
+                      React.createElement('span', { className: 'font-medium truncate max-w-[10rem]' }, p.name)
+                    ),
+                    React.createElement('span', { className: 'tabular-nums font-mono' }, Math.round(p.score))
+                  )
+                ))
+            )
+          )
+        );
+      }
+
+      function App() {
+        const [active, setActive] = useState("discover");
+        const [videoId] = useState("jEcS7xBIFQ4");
+
+        const [bank, setBank] = useState([
+          { id: crypto.randomUUID(), text: "ما الحرف الذي تتناوله الحلقة؟", options: ["الباء","الهمزة","التاء","الجيم"], correctIndex: 1, points: 1000 },
+          { id: crypto.randomUUID(), text: "اختر كلمة تبدأ بهمزة قطع:", options: ["اب","ايمان","أَسد","اسد"], correctIndex: 2, points: 1000 },
+          { id: crypto.randomUUID(), text: "تظهر الهمزة بأوضاع مختلفة. ما الوضع الظاهر في كلمة (سَأَلَ)؟", options: ["على واو","على نبرة/ياء","على ألف","على السطر"], correctIndex: 2, points: 1000 },
+        ]);
+
+        const [answers, setAnswers] = useState({});
+        const [submitted, setSubmitted] = useState(false);
+
+        const [pin, setPin] = useState(String(Math.floor(100000 + Math.random() * 900000)));
+        const [players, setPlayers] = useState([]);
+        const [pendingName, setPendingName] = useState("");
+        const [hosting, setHosting] = useState(false);
+        const [currentQ, setCurrentQ] = useState(-1);
+        const [revealed, setRevealed] = useState(false);
+
+        const resetQuiz = () => {
+          setPlayers(p => p.map(x => ({ ...x, score: 0 })));
+          setCurrentQ(-1);
+          setRevealed(false);
+        };
+
+        const stats = useMemo(() => {
+          const total = bank.length;
+          const attempted = Object.keys(answers).length;
+          const correct = bank.reduce((acc, q) => acc + ((answers[q.id] === q.correctIndex) ? 1 : 0), 0);
+          const percent = total ? Math.round((correct / total) * 100) : 0;
+          return { total, attempted, correct, percent };
+        }, [bank, answers]);
+
+        const Tab = ({ item }) => (
+          React.createElement('button', {
+            onClick: () => setActive(item.key),
+            className: `flex items-center gap-2 px-4 py-2 rounded-2xl shadow-sm transition hover:shadow-md ${active === item.key ? 'bg-violet-600 text-white' : 'bg-white text-gray-800 border border-gray-200'}`
+          }, React.createElement(item.icon, { className: 'w-5 h-5' }), React.createElement('span', { className: 'font-medium' }, item.label))
+        );
+
+        return (
+          React.createElement('div', { className: 'min-h-screen' },
+            React.createElement('header', { className: 'max-w-6xl mx-auto px-4 pt-8 pb-4' },
+              React.createElement('div', { className: 'flex items-center justify-between' },
+                React.createElement('div', { className: 'flex items-center gap-3' },
+                  React.createElement('div', { className: 'w-10 h-10 rounded-2xl bg-violet-600 grid place-items-center text-white shadow' }, React.createElement(Play, { className: 'w-5 h-5' })),
+                  React.createElement('div', null,
+                    React.createElement('h1', { className: 'text-2xl md:text-3xl font-extrabold tracking-tight' }, 'منصة الأنشطة التفاعلية'),
+                    React.createElement('p', { className: 'text-sm text-gray-600' }, 'نموذج مستلهم من كاهوت: استكشف • تعلّم • اعرض • اصنع • انضم للعبة')
+                  )
+                ),
+                React.createElement('div', { className: 'hidden md:flex items-center gap-2' }, TABS.map(t => React.createElement(Tab, { key: t.key, item: t })))
+              ),
+              React.createElement('div', { className: 'md:hidden mt-4 grid grid-cols-2 gap-2' }, TABS.map(t => React.createElement(Tab, { key: t.key, item: t })))
+            ),
+
+            React.createElement('main', { className: 'max-w-6xl mx-auto px-4 pb-24' },
+              React.createElement(AnimatePresence, { mode: 'wait' },
+                active === 'discover' && (
+                  React.createElement(motion.section, { key: 'discover', initial: { opacity: 0, y: 10 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: -10 }, className: 'grid md:grid-cols-2 gap-6' },
+                    React.createElement('div', { className: 'bg-white rounded-2xl p-4 shadow-sm border border-gray-100' },
+                      React.createElement('div', { className: 'aspect-video w-full rounded-xl overflow-hidden' },
+                        React.createElement('iframe', { className: 'w-full h-full', src: `https://www.youtube.com/embed/${videoId}`, title: 'سراج – حرف الهمزة', allow: 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share', allowFullScreen: true })
+                      ),
+                      React.createElement('div', { className: 'mt-3 text-sm text-gray-700 leading-7' },
+                        React.createElement('strong', null, 'سراج – الحلقة الأولى: حرف الهمزة'),
+                        React.createElement('p', null, 'شاهد الفيديو، ثم انتقل إلى "تعلّم" لحلّ أنشطة قصيرة أثناء/بعد المشاهدة.')
+                      )
+                    ),
+                    React.createElement('div', { className: 'space-y-4' },
+                      React.createElement(InfoCard, { title: 'كيف تعمل المنصة؟', icon: Play },
+                        React.createElement('ol', { className: 'list-decimal pr-5 space-y-1 text-sm text-gray-700' },
+                          React.createElement('li', null, 'شاهد الفيديو في تبويب ', React.createElement('strong', null, 'استكشف'), '.'),
+                          React.createElement('li', null, 'أجب عن الأسئلة في ', React.createElement('strong', null, 'تعلّم'), '.'),
+                          React.createElement('li', null, 'طالع نتائجك في ', React.createElement('strong', null, 'اعرض'), '.'),
+                          React.createElement('li', null, 'أنشئ أسئلتك في ', React.createElement('strong', null, 'اصنع'), '.'),
+                          React.createElement('li', null, 'ابدأ جلسة تفاعلية جماعية من ', React.createElement('strong', null, 'انضم للعبة'), '.')
+                        )
+                      ),
+                      React.createElement(InfoCard, { title: 'مستهدف الدرس', icon: BookOpen },
+                        React.createElement('p', { className: 'text-sm text-gray-700' }, 'التعرّف إلى حرف الهمزة وأشكاله وبعض الأمثلة عليه.')
+                      ),
+                      React.createElement(InfoCard, { title: 'نصيحة سريعة', icon: Crown },
+                        React.createElement('p', { className: 'text-sm text-gray-700' }, 'يمكن للمعلم تعديل بنك الأسئلة أو إضافة أسئلة جديدة من تبويب ', React.createElement('strong', null, 'اصنع'), ' قبل بدء اللعبة الجماعية.')
+                      )
+                    )
+                  )
+                ),
+
+                active === 'learn' && (
+                  React.createElement(motion.section, { key: 'learn', initial: { opacity: 0, y: 10 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: -10 }, className: 'space-y-6' },
+                    React.createElement(Card, { title: 'اختبار قصير بعد المشاهدة', subtitle: 'أجب عن الأسئلة التالية' },
+                      React.createElement('div', { className: 'space-y-4' },
+                        bank.map((q, idx) => (
+                          React.createElement('div', { key: q.id, className: 'p-4 rounded-xl border bg-white' },
+                            React.createElement('p', { className: 'font-medium mb-3' }, `${idx + 1}. ${q.text}`),
+                            React.createElement('div', { className: 'grid md:grid-cols-2 gap-2' },
+                              q.options.map((opt, i) => {
+                                const selected = answers[q.id] === i;
+                                const isCorrect = submitted && i === q.correctIndex;
+                                const isWrong = submitted && selected && i !== q.correctIndex;
+                                return React.createElement('button', {
+                                  key: i,
+                                  onClick: () => { if (!submitted) setAnswers(a => ({ ...a, [q.id]: i })); },
+                                  className: `text-right px-3 py-2 rounded-xl border transition ${selected ? 'border-violet-600' : 'border-gray-200'} ${submitted && isCorrect ? 'bg-green-50 border-green-500' : ''} ${submitted && isWrong ? 'bg-red-50 border-red-500' : ''}`
+                                }, opt);
+                              })
+                            )
+                          )
+                        ))
+                      ),
+                      React.createElement('div', { className: 'flex items-center justify-between mt-4' },
+                        !submitted ? (
+                          React.createElement('button', { onClick: () => setSubmitted(true), className: 'px-4 py-2 rounded-xl bg-violet-600 text-white shadow hover:shadow-md' }, 'تحقّق من الإجابات')
+                        ) : (
+                          React.createElement('div', { className: 'flex items-center gap-2 text-sm' }, React.createElement(CheckCircle, { className: 'w-5 h-5 text-green-600' }), React.createElement('span', null, 'تم التصحيح. انتقل إلى تبويب "اعرض" لعرض النتائج بالتفصيل.'))
+                        ),
+                        submitted && React.createElement('button', { onClick: () => { setAnswers({}); setSubmitted(false); }, className: 'px-3 py-2 rounded-xl bg-white border shadow-sm' }, 'إعادة المحاولة')
+                      )
+                    )
+                  )
+                ),
+
+                active === 'present' && (
+                  React.createElement(motion.section, { key: 'present', initial: { opacity: 0, y: 10 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: -10 }, className: 'grid md:grid-cols-3 gap-6' },
+                    React.createElement(StatCard, { label: 'عدد الأسئلة', value: stats.total, icon: BookOpen }),
+                    React.createElement(StatCard, { label: 'الأسئلة المجاب عنها', value: stats.attempted, icon: Presentation }),
+                    React.createElement(StatCard, { label: 'نسبة الإجابة الصحيحة', value: `${stats.percent}%`, icon: BarChart2 }),
+                    React.createElement('div', { className: 'md:col-span-3 bg-white rounded-2xl border p-4' },
+                      React.createElement('h3', { className: 'font-bold mb-3' }, 'تفصيل الإجابات'),
+                      React.createElement('div', { className: 'space-y-3' },
+                        bank.map((q, idx) => {
+                          const selected = answers[q.id];
+                          const correct = q.correctIndex;
+                          const state = selected == null ? 'لم تجب' : selected === correct ? 'صحيح' : 'خاطئ';
+                          return React.createElement('div', { key: q.id, className: 'p-3 rounded-xl border flex flex-col gap-1' },
+                            React.createElement('div', { className: 'flex items-center justify-between' },
+                              React.createElement('p', { className: 'font-medium' }, `${idx + 1}. ${q.text}`),
+                              React.createElement('span', { className: `text-xs px-2 py-1 rounded-full ${selected == null ? 'bg-gray-100' : selected === correct ? 'bg-green-100' : 'bg-red-100'}` }, state)
+                            ),
+                            React.createElement('div', { className: 'text-sm text-gray-600' }, 'الإجابة الصحيحة: ', React.createElement('strong', null, q.options[correct]))
+                          );
+                        })
+                      )
+                    )
+                  )
+                ),
+
+                active === 'make' && (
+                  React.createElement(motion.section, { key: 'make', initial: { opacity: 0, y: 10 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: -10 }, className: 'grid md:grid-cols-2 gap-6' },
+                    React.createElement(Card, { title: 'أضف سؤالاً', subtitle: 'كوّن سؤال اختيار من متعدد' },
+                      React.createElement(QuestionForm, { onCreate: q => setBank(b => [...b, q]) }),
+                      React.createElement('p', { className: 'text-xs text-gray-500 mt-3' }, 'تلميح: أضِف أسئلة قبل بدء اللعبة الجماعية لزيادة التحدي.')
+                    ),
+                    React.createElement(Card, { title: 'بنك الأسئلة', subtitle: 'يمكنك إعادة ترتيب أو حذف الأسئلة' },
+                      React.createElement('div', { className: 'space-y-3' },
+                        bank.map((q, idx) => (
+                          React.createElement('div', { key: q.id, className: 'border rounded-xl p-3 bg-white' },
+                            React.createElement('div', { className: 'flex items-center justify-between' },
+                              React.createElement('p', { className: 'font-medium' }, `${idx + 1}. ${q.text}`),
+                              React.createElement('button', { onClick: () => setBank(b => b.filter(x => x.id !== q.id)), className: 'text-sm px-3 py-1 rounded-lg border bg-white hover:bg-gray-50' }, 'حذف')
+                            ),
+                            React.createElement('ul', { className: 'mt-2 list-disc pr-5 text-sm text-gray-700' },
+                              q.options.map((o, i) => React.createElement('li', { key: i, className: i === q.correctIndex ? 'font-semibold text-green-700' : '' }, o))
+                            )
+                          )
+                        ))
+                      )
+                    )
+                  )
+                ),
+
+                active === 'join' && (
+                  React.createElement(motion.section, { key: 'join', initial: { opacity: 0, y: 10 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: -10 }, className: 'grid lg:grid-cols-3 gap-6' },
+                    React.createElement(Card, { title: 'ابدأ جلسة', subtitle: 'أنشئ رمز مشاركة وادعُ المشاركين' },
+                      React.createElement('div', { className: 'flex items-center gap-3' },
+                        React.createElement('div', { className: 'text-2xl font-extrabold tracking-widest' }, pin),
+                        React.createElement('button', { onClick: () => navigator.clipboard && navigator.clipboard.writeText(pin), className: 'px-2 py-1 rounded-lg border bg-white text-sm flex items-center gap-1', title: 'نسخ الرمز' }, React.createElement(Copy, { className: 'w-4 h-4' }), ' نسخ')
+                      ),
+                      React.createElement('div', { className: 'flex items-center gap-2 mt-3' },
+                        React.createElement('button', { onClick: () => { setHosting(true); resetQuiz(); }, className: 'px-4 py-2 rounded-xl bg-violet-600 text-white shadow' }, 'ابدأ الاستضافة'),
+                        React.createElement('button', { onClick: () => setPin(String(Math.floor(100000 + Math.random() * 900000))), className: 'px-3 py-2 rounded-xl border bg-white' }, 'رمز جديد')
+                      ),
+                      React.createElement('p', { className: 'text-xs text-gray-500 mt-2' }, '* محاكاة محلية: كل المشاركين على هذا الجهاز للتجربة فقط.')
+                    ),
+
+                    React.createElement(Card, { title: 'انضمام مشارك', subtitle: 'أدخل اسمك للانضمام' },
+                      React.createElement('div', { className: 'flex items-center gap-2' },
+                        React.createElement('input', { value: pendingName, onChange: e => setPendingName(e.target.value), placeholder: 'اكتب اسمك', className: 'w-full px-3 py-2 rounded-xl border' }),
+                        React.createElement('button', { onClick: () => { const name = pendingName.trim(); if (!name) return; setPlayers(p => [...p, { id: crypto.randomUUID(), name, score: 0 }]); setPendingName(''); }, className: 'px-3 py-2 rounded-xl bg-violet-600 text-white' }, 'انضم')
+                      ),
+                      React.createElement('div', { className: 'mt-3 text-sm text-gray-600' }, `عدد المنضمّين: ${players.length}`),
+                      React.createElement('ul', { className: 'mt-2 text-sm' },
+                        players.map(pl => React.createElement('li', { key: pl.id, className: 'flex items-center justify-between border-b py-1' },
+                          React.createElement('span', { className: 'truncate' }, pl.name),
+                          React.createElement('button', { onClick: () => setPlayers(p => p.filter(x => x.id !== pl.id)), className: 'text-xs px-2 py-1 rounded-lg border' }, 'إزالة')
+                        ))
+                      )
+                    ),
+
+                    React.createElement(Card, { title: 'العرض المباشر', subtitle: 'إدارة الأسئلة ولوحة المتصدرين' },
+                      !hosting ? (
+                        React.createElement('p', { className: 'text-sm text-gray-600' }, 'ابدأ الاستضافة لعرض الأسئلة المباشرة.')
+                      ) : (
+                        React.createElement('div', { className: 'space-y-3' },
+                          currentQ === -1 ? (
+                            React.createElement('button', { onClick: () => { setCurrentQ(0); setRevealed(false); }, className: 'px-4 py-2 rounded-xl bg-violet-600 text-white w-full' }, 'ابدأ بالسؤال الأول')
+                          ) : currentQ < bank.length ? (
+                            React.createElement('div', { className: 'space-y-3' },
+                              React.createElement('div', { className: 'p-3 rounded-xl border' },
+                                React.createElement('div', { className: 'font-semibold mb-2' }, `سؤال ${currentQ + 1} / ${bank.length}`),
+                                React.createElement('div', { className: 'mb-2' }, bank[currentQ].text),
+                                React.createElement('ol', { className: 'list-decimal pr-5 text-sm space-y-1' }, bank[currentQ].options.map((o, i) => React.createElement('li', { key: i }, o)))
+                              ),
+                              React.createElement('div', { className: 'grid grid-cols-2 gap-2' },
+                                !revealed ? (
+                                  React.createElement('button', { onClick: () => setRevealed(true), className: 'px-3 py-2 rounded-xl bg-white border' }, 'أظهر الإجابة الصحيحة')
+                                ) : (
+                                  React.createElement('div', { className: 'text-sm flex items-center gap-2' }, React.createElement(CheckCircle, { className: 'w-4 h-4 text-green-600' }), 'الإجابة الصحيحة: ', React.createElement('strong', null, bank[currentQ].options[bank[currentQ].correctIndex]))
+                                ),
+                                React.createElement('button', { onClick: () => { setPlayers(p => p.map(pl => ({ ...pl, score: pl.score + (bank[currentQ].points ?? 1000) * Math.random() }))); setCurrentQ(q => q + 1); setRevealed(false); }, className: 'px-3 py-2 rounded-xl bg-violet-600 text-white' }, 'التالي')
+                              ),
+                              React.createElement(Leaderboard, { players })
+                            )
+                          ) : (
+                            React.createElement('div', { className: 'space-y-3' },
+                              React.createElement('div', { className: 'p-4 rounded-xl bg-green-50 border border-green-200 flex items-center gap-2' }, React.createElement(Crown, { className: 'w-5 h-5 text-green-700' }), React.createElement('div', null, React.createElement('div', { className: 'font-bold' }, 'انتهت الجولة!'), React.createElement('div', { className: 'text-sm text-green-700' }, 'أحسنتُم جميعًا. يمكنك إعادة التشغيل أو إنشاء أسئلة جديدة.'))),
+                              React.createElement(Leaderboard, { players }),
+                              React.createElement('div', { className: 'grid grid-cols-2 gap-2' },
+                                React.createElement('button', { onClick: resetQuiz, className: 'px-3 py-2 rounded-xl border bg-white' }, 'إعادة التهيئة'),
+                                React.createElement('button', { onClick: () => { setHosting(false); setCurrentQ(-1); }, className: 'px-3 py-2 rounded-xl bg-violet-600 text-white' }, 'إنهاء الاستضافة')
+                              )
+                            )
+                          )
+                        )
+                      )
+                    )
+                  )
+                )
+              )
+            ),
+
+            React.createElement('footer', { className: 'text-center text-xs text-gray-500 py-8' }, 'هذا موقع تفاعلي أحادي الملف (بدون بناء). يمكن توصيله لاحقًا بباك-إند حقيقي وواجهات تقييم متقدمة.')
+          )
+        );
+      }
+
+      createRoot(document.getElementById('root')).render(React.createElement(App));
+    </script>
+  </body>
+</html>
